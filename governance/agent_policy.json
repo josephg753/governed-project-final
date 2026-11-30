@@ -2,8 +2,8 @@
   "policy_name": "Lakeshore Consortium Analytics Agent Policy",
   "policy_version": "1.0",
   "system": "Lakeshore consortium analytics agent team",
-  "owner": "Lakeshore General Health IT (team: replace with your team)",
-  "approved_by": "Consortium Steering Committee (team: replace with your governance owner)",
+  "owner": "Lakeshore General Health IT (team 4)",
+  "approved_by": "Consortium Steering Committee (team 4)",
   "purpose": "Answer descriptive, diagnostic, predictive and prescriptive questions about 30-day readmission across the consortium, and arrange follow-up resources for high-risk discharges at the home member. Decision support only.",
 
   "allowed_tools": ["summarize_member", "segment_breakdown", "trend_by_month",

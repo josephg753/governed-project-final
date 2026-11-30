@@ -1,6 +1,6 @@
 {
   "policy_name": "Lakeshore Readmission Consortium Charter",
-  "policy_version": "1.0",
+  "policy_version": "1.1",
   "coordinator": "Lakeshore General Health IT (rotates annually under the charter)",
   "approved_by": "Consortium Steering Committee (one seat per member, one patient representative)",
   "evaluation_set": "neutral_eval.csv: 400 consented, de-identified rows from each member's population, tagged by member, held by the coordinator for evaluation only",
