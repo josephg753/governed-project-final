@@ -223,6 +223,11 @@ class ScriptedCoordinator:
             if name == "__act__":
                 rec = next((h["result"] for h in reversed(history) if h["tool"] == "recommend_action" and h["status"] == "allowed"
                             and h["args"].get("record_id") == args["record_id"]), None)
+                if rec and rec.get("secondary_action") and rec.get("secondary_action") != rec.get("recommended_action"):
+                    # run the secondary action (for example flag_chart_for_pharmacist) right after the primary one;
+                    # it is on the policy's logged list, so it runs without approval and is recorded in the audit log
+                    self.plan.insert(self.i, (rec["secondary_action"], {"member": args["member"], "record_id": args["record_id"],
+                                                                      "note": f"secondary to {rec.get('recommended_action')}"}))
                 if rec and rec.get("recommended_action") not in (None, "no action"):
                     return [{"type": "tool", "name": rec["recommended_action"],
                              "args": {"member": args["member"], "record_id": args["record_id"], "note": f"risk {rec['probability']} ({rec['band']})"}}]
