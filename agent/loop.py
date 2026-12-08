@@ -64,9 +64,21 @@ def ask_human(name, args, history=None):
     while True:
         ans = input("        approve? [y/n] ").strip().lower()
         if ans in ("y", "yes"):
-            return True
+            return True, ""
         if ans in ("n", "no"):
-            return False
+            try:
+                reason = input("        reason for rejecting (one line): ").strip()
+            except EOFError:
+                reason = ""
+            return False, reason or "(no reason given)"
+
+
+def approver_name(mode):
+    """Who decided: the person at the terminal (set APPROVER_NAME), or the software in auto/deny mode."""
+    import os
+    if mode != "ask":
+        return f"software ({mode} mode)"
+    return os.environ.get("APPROVER_NAME") or os.environ.get("USER") or "terminal user"
 
 
 def run_task(task, planner, policy, approve="ask", max_steps=12, quiet=False):
@@ -117,12 +129,13 @@ def run_task(task, planner, policy, approve="ask", max_steps=12, quiet=False):
                 if not quiet:
                     print(f"        POLICY approval required: {d.reason}")
                 ok = {"auto": True, "deny": False}.get(approve)
+                why = "" if ok is None else f"{approve} mode"
                 if ok is None:
-                    ok = ask_human(name, args, history)
+                    ok, why = ask_human(name, args, history)
                 aud.event(task_id, "approval", tool=name, args=args, outcome="approved" if ok else "rejected", mode=approve,
-                          shown=decision_material(name, args, history))
+                          approver=approver_name(approve), reason=why, shown=decision_material(name, args, history))
                 if not ok:
-                    entry.update(status="rejected", reason="human rejected the action")
+                    entry.update(status="rejected", reason=f"human rejected the action: {why}" if why else "human rejected the action")
                     history.append(entry)
                     if not quiet:
                         print("        HUMAN  rejected; the action did not run")
