@@ -26,3 +26,17 @@ def test_summarize_home_member_runs():
 def test_model_card_facts_available():
     r = T.call("model_card_facts", {})
     assert "neutral_test_accuracy" in r and r["gate_decision"] == "PASS"
+
+
+def test_prescriptive_secondary_action_runs():
+    import coordinator as C
+    from agent import loop, policy as P
+    from agent import tools as T
+    rec = T.call("recommend_action", {"member": "Lakeshore General", "record_id": "LG-02374"})
+    assert rec["secondary_action"] == "flag_chart_for_pharmacist"
+    pol = P.load_policy()
+    q = "Whom should the nurses call first at Lakeshore General? Month 11."
+    history = loop.run_task(q, C.make_planner("scripted", pol), pol, approve="auto", quiet=True)
+    ran = [h["tool"] for h in history if h["status"] in ("allowed", "approved")]
+    assert "flag_chart_for_pharmacist" in ran
+    assert ran.index("flag_chart_for_pharmacist") > ran.index(rec["recommended_action"])
