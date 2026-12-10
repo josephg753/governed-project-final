@@ -1,6 +1,6 @@
 # Lakeshore Readmission Consortium: a governed analytics agent team on federated data
 
-BANA 690A AI Governance (CSUN, Fall 2026), final project. Team: Joseph, Eric, Sabrina, Kelly.
+BANA 690A AI Governance (CSUN, Fall 2026), final project. Team: Joseph, Eric, Sabrina, Kelly, Farha.
 
 Five hospitals want one 30-day readmission model but cannot pool patient records. Each hospital trains on its own file and only model updates move (FedAvg, secure aggregation, DP noise 0.3, charter v1.1). A coordinator and four specialists (descriptive, diagnostic, predictive, prescriptive) answer business questions with 25 tools. Every tool call passes the agent policy (v1.1), actions that reach a patient need a clinician's approval, two actions are forbidden for any agent, and every decision is logged.
 
