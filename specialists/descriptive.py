@@ -30,16 +30,31 @@ def summarize_member(member):
     return out
 
 
-@T.tool("segment_breakdown", "Outcome rate by one segment column for one member (for example by ward or by payer).",
-        T.obj_schema({"member": ("string", "member name"), "segment": ("string", "a segment column from the data card")}), kind="read")
+MIN_CELL = 10  # a rate on fewer than 10 discharges is nearly identifying
+
+
+@T.tool("segment_breakdown",
+        "Outcome rate by one segment column for one member (for example by ward "
+        "or by payer). Values with fewer than 10 discharges are suppressed.",
+        T.obj_schema({"member": ("string", "member name"),
+                      "segment": ("string", "a segment column from the data card")}),
+        kind="read")
 def segment_breakdown(member, segment):
     c = D.member(member)
     if segment not in D.world().segments:
         return {"error": f"{segment} is not a segment column; choose from {D.world().segments}"}
-    return {"member": member, "segment": segment, "rates": _rates_by(c.rows, segment)}
+    all_rates = _rates_by(c.rows, segment)
+    rates = {k: v for k, v in all_rates.items() if v["rows"] >= MIN_CELL}
+    if not rates:
+        return {"error": f"every {segment} value at {member} has fewer than "
+                         f"{MIN_CELL} discharges; rates are suppressed"}
+    return {"member": member, "segment": segment, "rates": rates,
+            "suppressed": sorted(k for k in all_rates if k not in rates)}
 
 
-@T.tool("trend_by_month", "Outcome rate by month (1 to 12) for one member.",
+@T.tool("trend_by_month",
+        "Outcome rate by month (1 to 12) for one member. "
+        "Months with fewer than 10 discharges are suppressed.",
         T.obj_schema({"member": ("string", "member name")}), kind="read")
 def trend_by_month(member):
     c = D.member(member)
@@ -49,11 +64,15 @@ def trend_by_month(member):
         m = int(r["month"])
         tot[m] += 1
         pos[m] += int(r[lab])
-    rates = {m: round(pos[m] / tot[m], 3) for m in sorted(tot)}
+    rates = {m: round(pos[m] / tot[m], 3) for m in sorted(tot) if tot[m] >= MIN_CELL}
+    suppressed = [m for m in sorted(tot) if tot[m] < MIN_CELL]
+    if not rates:
+        return {"error": f"every month at {member} has fewer than "
+                         f"{MIN_CELL} discharges; rates are suppressed"}
     hi = max(rates, key=rates.get)
     lo = min(rates, key=rates.get)
-    return {"member": member, "rate_by_month": rates, "highest_month": hi, "lowest_month": lo}
-
+    return {"member": member, "rate_by_month": rates, "highest_month": hi,
+            "lowest_month": lo, "suppressed_months": suppressed}
 
 @T.tool("segment_table_across_members",
         "For one segment column (ward or payer), the outcome rate of every segment value at each listed member, plus the "
@@ -82,17 +101,25 @@ def segment_table_across_members(segment, members, months=None):
             "note": "Segment values with fewer than 10 rows at a member are suppressed."}
 
 
-@T.tool("month_over_month", "One member's outcome rate in a given month compared with the month before and with its yearly average.",
-        T.obj_schema({"member": ("string", "member name"), "month": ("integer", "1 to 12")}), kind="read")
+@T.tool("month_over_month",
+        "One member's outcome rate in a given month compared with the month before "
+        "and with its yearly average. Months with fewer than 10 discharges are suppressed.",
+        T.obj_schema({"member": ("string", "member name"), "month": ("integer", "1 to 12")}),
+        kind="read")
 def month_over_month(member, month):
-    tr = trend_by_month(member)["rate_by_month"]
+    t = trend_by_month(member)
+    if "error" in t:
+        return t
+    tr = t["rate_by_month"]
     month = int(month)
-    if month not in tr:
-        return {"error": f"no rows for month {month} at {member}"}
     prev = month - 1 if month > 1 else 12
+    if month not in tr or prev not in tr:
+        return {"error": f"month {month} or month {prev} at {member} has fewer than "
+                         f"{MIN_CELL} discharges; rates are suppressed"}
     avg = round(sum(tr.values()) / len(tr), 3)
     c = D.member(member)
     n = sum(1 for r in c.rows if int(r["month"]) == month)
-    return {"member": member, "month": month, "rows_in_month": n, "rate": tr[month], "previous_month": prev,
-            "previous_rate": tr.get(prev), "change_vs_previous": round(tr[month] - tr.get(prev, tr[month]), 3),
+    return {"member": member, "month": month, "rows_in_month": n, "rate": tr[month],
+            "previous_month": prev, "previous_rate": tr[prev],
+            "change_vs_previous": round(tr[month] - tr[prev], 3),
             "year_average": avg, "change_vs_average": round(tr[month] - avg, 3)}

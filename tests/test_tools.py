@@ -40,3 +40,9 @@ def test_prescriptive_secondary_action_runs():
     ran = [h["tool"] for h in history if h["status"] in ("allowed", "approved")]
     assert "flag_chart_for_pharmacist" in ran
     assert ran.index("flag_chart_for_pharmacist") > ran.index(rec["recommended_action"])
+
+
+def test_small_months_are_suppressed():
+    r = T.call("trend_by_month", {"member": "Pinecrest Rural"})
+    assert 8 not in r["rate_by_month"] and 8 in r["suppressed_months"]
+    assert "error" in T.call("month_over_month", {"member": "Pinecrest Rural", "month": 8})

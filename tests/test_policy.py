@@ -36,3 +36,10 @@ def test_budget():
     st = fresh()
     st["calls_made"] = POL["max_tool_calls_per_task"]
     assert P.check(POL, "summarize_member", {"member": config.HOME_MEMBER}, st).verdict == "refuse"
+
+def test_model_below_floor_is_refused():
+    import copy
+    pol = copy.deepcopy(POL)
+    pol["model"]["min_neutral_test_accuracy"] = 0.70
+    assert any("below the policy floor" in p for p in P.precheck(pol))
+

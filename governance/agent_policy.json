@@ -1,9 +1,11 @@
 {
   "policy_name": "Lakeshore Consortium Analytics Agent Policy",
-  "policy_version": "1.1",
+  "policy_version": "1.2",
   "change_log": [
     "1.0 template defaults",
-    "1.1 team tools added to the allow list (13 analytics tools); triage_queue, what_if and read_discharge_note made record-level; model floor raised from 0.66 to 0.68 to match the charter's global floor (pre-check now refuses a lower one)"
+    "1.1 team tools added to the allow list (13 analytics tools); triage_queue, what_if and read_discharge_note made record-level; model floor raised from 0.66 to 0.68 to match the charter's global floor (pre-check now refuses a lower one)",
+    "1.2 the coordinator runs flag_chart_for_pharmacist after an approved action (PR 6); approvals log the approver and the reason for a rejection (PR 5)"
+  
   ],
   "system": "Lakeshore consortium analytics agent team",
   "owner": "BANA 690A final project team, Lakeshore General Health IT role (governance and CI owner)",
