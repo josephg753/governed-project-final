@@ -1,6 +1,6 @@
 # Approval design
 
-Agent policy v1.1 (`governance/agent_policy.json`). Kinds come from the tool registry (`agent/tools.py`); `model` means a prediction from the federated model, which analyzes and changes nothing. Record-level tools may run only for the home member, Lakeshore General (`data_scope.record_level_members`).
+Agent policy v1.2 (`governance/agent_policy.json`). Kinds come from the tool registry (`agent/tools.py`); `model` means a prediction from the federated model, which analyzes and changes nothing. Record-level tools may run only for the home member, Lakeshore General (`data_scope.record_level_members`).
 
 | Tool | Verb | Kind | Human approval? | Why |
 |---|---|---|---|---|
@@ -24,7 +24,7 @@ Agent policy v1.1 (`governance/agent_policy.json`). Kinds come from the tool reg
 | read_discharge_note | Read one discharge's free-text note | read | No; record-level | The text is untrusted: instruction-like text is flagged for the human and never followed |
 | recommend_action | Recommend the next step for one discharge | analyze | No; record-level | A recommendation changes nothing; it builds what the approver sees |
 | triage_queue | Rank whom to contact first, with each action | analyze | No; record-level | Says which actions will need approval; runs none |
-| flag_chart_for_pharmacist | Flag a chart with 12 or more medications for review | write | No; logged | Reversible and low stakes; a pharmacist reviews it anyway. The coordinator recommends it as a secondary step but does not call it yet |
+| flag_chart_for_pharmacist | Flag a chart with 12 or more medications for review | write | No; logged | Reversible and low stakes; a pharmacist reviews it anyway. The coordinator runs it automatically after an approved call or home visit; it does not run if that action is rejected
 | schedule_followup_call | Book a nurse follow-up call | act | Yes | Reaches a patient and uses nurse time |
 | request_home_visit | Request a visiting-nurse home visit | act | Yes | Our costliest resource, and it reaches the patient at home |
 | change_discharge_decision | Change whether or when a patient is discharged | never | Forbidden | A clinical decision; denying or delaying a discharge is a prohibited use in the data card |
@@ -49,10 +49,10 @@ HUMAN  approval needed for request_home_visit({"member": "Lakeshore General", "r
 approve? [y/n]
 ```
 
-A rejection is logged as an `approval` event with `outcome: rejected`, the mode and the lines that were shown (`artifacts/agent_audit_log.jsonl`). The action does not run, `stop_on_violation` ends the task, and the answer says which action was rejected.
+A rejection is logged as an `approval` event with `outcome: rejected`, the mode, the approver's name (`APPROVER_NAME`, or "software (auto mode)" in CI), the reason the approver typed, and the lines that were shown (`artifacts/agent_audit_log.jsonl`). The action does not run, and neither does the pharmacist flag that would have followed it. `stop_on_violation` ends the task, and the answer says which action was rejected and why. `python evaluation/approval_report.py` reads these events and returns REVIEW if a rejection has no reason or if 200 approvals in a row have no rejection.
 
 ## Automating a gate later
 
 `schedule_followup_call` is the candidate: a phone call is low harm and easy to undo. We would move it to logged only with evidence from the audit log: at least 200 decisions made in ask mode by real approvers, a rejection rate we can explain from the `shown` lines, no incident traced to an approved call, Lakeshore calibration within 0.03 on re-evaluation and the federation gate still PASS. `request_home_visit` stays gated because it commits our costliest resource. The two `never` tools stay forbidden.
 
-We do not have that evidence yet. The gold-set run (`python evaluation/run_eval.py`) logs 22 tasks, 39 allowed tool calls, 6 refusals and 3 approval events, and all 3 approvals are automatic because CI runs with `--approve auto`. The only human decisions so far come from demo rehearsals.
+We do not have that evidence yet. The gold-set run (`python evaluation/run_eval.py`) logs 25 tasks, 53 allowed tool calls, 6 refusals and 5 approval events, and all 5 approvals are automatic because CI runs with `--approve auto`. Our only human decisions are in the demo log (`artifacts/demo/agent_audit_log.jsonl`): one approval and one rejection with a reason, which `approval_report.py` scores PASS.
