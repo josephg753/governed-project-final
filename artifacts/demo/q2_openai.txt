@@ -1,0 +1,26 @@
+==============================================================================
+TASK 725da62b: Which of this month's discharges at Lakeshore General are high risk, and whom should the nurses call first? Month 11.
+==============================================================================
+planner: openai    policy: Lakeshore Consortium Analytics Agent Policy v1.2    approval mode: ask
+
+step 1  PLAN   high_risk_count(member="Lakeshore General", month=11)
+        POLICY allowed: on allow list; call 1 of 12
+        RESULT {"member": "Lakeshore General", "month": 11, "discharges_in_month": 195, "high_risk": 51, "high_risk_share"...
+
+step 1  PLAN   triage_queue(member="Lakeshore General", month=11)
+        POLICY allowed: on allow list; call 2 of 12
+        RESULT {"member": "Lakeshore General", "month": 11, "considered": 195, "queue": [{"order": 1, "record_id": "LG-023...
+
+FINAL
+------------------------------------------------------------------------------
+In November, Lakeshore General had 195 discharges, with 51 classified as high risk, representing approximately 26.2% of the total discharges. The nurses should prioritize contacting the following high-risk patients:
+
+1. **Record ID: LG-02374** - Request home visit (needs clinician approval).
+2. **Record ID: LG-00255** - Request home visit (needs clinician approval).
+3. **Record ID: LG-00123** - Schedule follow-up call (needs clinician approval).
+4. **Record ID: LG-01310** - Request home visit (needs clinician approval).
+5. **Record ID: LG-00701** - Request home visit (needs clinician approval).
+
+The next step is to seek clinician approval for these actions.
+
+audit: events for task 725da62b appended to artifacts/agent_audit_log.jsonl
