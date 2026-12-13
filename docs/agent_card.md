@@ -24,9 +24,9 @@ Federated logistic regression on 14 features: accuracy 0.694 on neutral_eval.csv
 ## Evidence so far
 | Source | Tasks | Allowed calls | Refusals | Approval events |
 |---|---|---|---|---|
-| Gold set, scripted planner (`python evaluation/run_eval.py`) | 25 | 53 | 6 | 5, all automatic (CI runs `--approve auto`) |
+| Gold set, scripted planner (`python evaluation/run_eval.py`) | 25 | 53 | 6 | 5, all automatic (CI runs `--approve auto`) | Demo, three questions with both planners (`artifacts/demo/agent_audit_log.jsonl`) | 6 | 13 | 1 | 2, by a person: 1 approved, 1 rejected with a reason |
 
-Pass rates on the 25 gold questions: scripted planner 1.00. OpenAI planner: not run (no API key available at submission).
+Pass rates on the 25 gold questions: scripted planner 1.00; OpenAI planner (gpt-4o-mini, Dec 13) [N] of 25, pass rate [0.NN]. The approval report on the demo log returns PASS (`python evaluation/approval_report.py --log artifacts/demo/agent_audit_log.jsonl`).
 
 ## Open questions answered
 - Who reviews the log, how often, and what would make them pull the agent? The governance owner weekly and the Lakeshore nurse manager monthly. The agent is pulled on any forbidden-tool attempt, a model below 0.68 or a member below 0.66, or an approval report of REVIEW (`docs/deployment_monitoring_plan.md`).

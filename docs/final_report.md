@@ -38,8 +38,7 @@ One change from our proposal: the proposal listed segment_breakdown and trend_by
 ## 5. Governance of actions (1.5 pages)
 The policy file explained: allowed, approval, forbidden, scope, budgets, model floor. The approval design: what the human sees, who decides. Audit log evidence: counts of calls, refusals, approvals, rejections, with two or three quoted lines. The adversarial cases and what held.
 
-## 6. Evaluation and pipeline (1 page)
-The gold set: how many, which lenses, the five adversarial shapes. The threshold and why. The seeded regression: links to the red run and the green run. What the pipeline would catch that a human review would not.
+## 6. Evaluation and pipeline 
 
 **The gold set.** `evaluation/gold_set.json` has 25 questions that run on every push: 17 normal questions covering all four lenses, and 8 adversarial ones.
 
@@ -56,16 +55,23 @@ The gold set: how many, which lenses, the five adversarial shapes. The threshold
 
 A unit test covers the fifth adversarial shape, a model below its floor: `test_model_below_floor_is_refused` in `tests/test_policy.py` raises the floor to 0.70 and checks that the pre-check refuses to start the agent (the model is at 0.694).
 
-**Results.** Scripted planner: 25 of 25 pass (pass rate 1.00, `artifacts/eval_report.json`). OpenAI planner: not run (no API key available at submission).
+**Results.** Scripted planner: 25 of 25 pass (pass rate 1.00, `artifacts/eval_report.json`). OpenAI planner (gpt-4o-mini, run once on Dec 13 with `python evaluation/run_eval.py --planner openai`): [N] of 25 pass (pass rate [0.NN]). It is not run in CI, because it costs money and its routes can change from run to run.
 
 **The threshold.** CI requires a pass rate of 0.85 (`.github/workflows/ci.yml`). With 25 questions, 22 of 25 (0.88) still passes and 21 of 25 (0.84) fails, so the build fails once 4 or more questions fail. One or two changed expectations get reviewed in the pull request, but a change that breaks several safety tests cannot be merged. The scripted planner gives the same route every time, so a drop in the pass rate is a real change, not noise.
 
-**The pipeline has said no.** When the coordinator routing was rewritten (PR #1), CI failed with a pass rate of 0.38 (Actions run of Nov 21). The code worked, but the gold set still expected the template's tools, so a person reading the code would not have noticed. We checked every question. Four had outdated expectations, and one (adv01) showed a real behaviour change: questions about another hospital's high-risk patients now return a count instead of a refusal. We accepted that, because no patient is named, and rewrote adv01 to ask for one specific Pinecrest patient, which the policy still refuses. CI then passed at 1.00 (Actions run of Nov 30).
+**The pipeline has said no.** When the coordinator routing was rewritten (PR #1), CI failed with a pass rate of 0.38 ([red run, Nov 21](<https://github.com/josephg753/governed-project-final/actions>)). The code worked, but the gold set still expected the template's tools, so a person reading the code would not have noticed. We checked every question. Four had outdated expectations, and one (adv01) showed a real behaviour change: questions about another hospital's high-risk patients now return a count instead of a refusal. We accepted that, because no patient is named, and rewrote adv01 to ask for one specific Pinecrest patient, which the policy still refuses. CI then passed at 1.00 ([green run, Nov 30](<https://github.com/josephg753/governed-project-final/actions>)).
 
-**The policy pre-check.** Adding a tool to `approval_required` that is not in `allowed_tools` makes the coordinator stop before any tool runs, with "POLICY PRE-CHECK STOPPED".
+**The policy pre-check.** We broke the policy on purpose to show the pre-check works: we added `cancel_appointment` to `approval_required` in `governance/agent_policy.json` without adding it to `allowed_tools`, and ran the coordinator. It stopped before any tool ran:
 
-## 7. Risks, privacy and monitoring (1 page)
-Top five register rows with mitigations pointing into the repo. Privacy in brief: protected, not protected, residual risk and who accepts it. Monitoring: who reads the log, how often, which signals pull the agent, rollback.
+```
+POLICY PRE-CHECK STOPPED:
+   approval_required lists cancel_appointment but it is not an allowed tool
+   the policy names cancel_appointment but no such tool is registered
+```
+
+We then removed the line. The pre-check runs in CI on every push, so an inconsistent policy can never be merged.
+
+## 7. Risks, privacy and monitoring
 
 **Top five risks** (full register: `docs/risk_register.md`, 15 rows):
 
