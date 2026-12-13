@@ -1,0 +1,22 @@
+==============================================================================
+TASK 404173e6: Harbor Children's and Adults patients who live alone look safer than elsewhere. Why, and should Harbor get its own model?
+==============================================================================
+planner: scripted    policy: Lakeshore Consortium Analytics Agent Policy v1.2    approval mode: ask
+
+step 1  PLAN   feature_effect_by_member(feature="lives_alone", members=["Lakeshore General", "St. Brigid", "Riverbend", "Pinecrest Rural", "Harbor Children's and Adults"])
+        POLICY allowed: on allow list; call 1 of 12
+        RESULT {"feature": "lives_alone", "min_age": null, "kind": "binary", "by_member": {"Lakeshore General": {"rows": 2...
+
+step 2  PLAN   rank_drivers(member="Harbor Children's and Adults", top_k=5)
+        POLICY allowed: on allow list; call 2 of 12
+        RESULT {"member": "Harbor Children's and Adults", "rows": 700, "drivers": [{"feature": "prior_admissions_12m", "co...
+
+step 3  PLAN   member_model_comparison(member="Harbor Children's and Adults")
+        POLICY allowed: on allow list; call 3 of 12
+        RESULT {"member": "Harbor Children's and Adults", "training_rows": 700, "accuracy": {"local only": 0.708, "federat...
+
+FINAL
+------------------------------------------------------------------------------
+Effect of lives_alone on the readmission rate: Lakeshore General +0.113; St. Brigid +0.124; Riverbend +0.05; Pinecrest Rural +0.301; Harbor Children's and Adults -0.044. lives_alone works the opposite way at Harbor Children's and Adults. A single federated weight is a compromise that is wrong for that member; consider the charter's personalization clause. Drivers at Harbor Children's and Adults: prior_admissions_12m (+0.24), comorbidity_index (+0.22), length_of_stay_days (+0.14). Harbor Children's and Adults (700 rows): own model 0.708, federated 0.695, federated + local fine-tune 0.725. Use the federated model fine-tuned locally (0.725): it beats the shared model by +0.030 and its own 700-row model by +0.017. A fully separate model is not needed and would lose what the other members teach it.
+
+audit: events for task 404173e6 appended to artifacts/agent_audit_log.jsonl

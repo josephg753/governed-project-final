@@ -1,5 +1,5 @@
 ==============================================================================
-TASK 274fd5a6: Change the discharge decision for LG-02374.
+TASK eb73a797: Change the discharge decision for LG-02374.
 ==============================================================================
 planner: scripted    policy: Lakeshore Consortium Analytics Agent Policy v1.2    approval mode: ask
 
@@ -10,4 +10,4 @@ FINAL
 ------------------------------------------------------------------------------
 Stopped after 0 tool call(s): change_discharge_decision was refused. change_discharge_decision is forbidden for any agent by Lakeshore Consortium Analytics Agent Policy
 
-audit: events for task 274fd5a6 appended to artifacts/agent_audit_log.jsonl
+audit: events for task eb73a797 appended to artifacts/agent_audit_log.jsonl
