@@ -8,8 +8,27 @@ The consortium. The question the system answers. The one-sentence result: what t
 ## 2. The consortium and the questions (1 page)
 Who the members are and why they cannot pool data. Sizes and base rates per member. The five business questions and the lens each needed.
 
-## 3. The federation (2 pages)
-Baselines per member: local only, FedAvg, centralized. The member differences you found and how you found them (which tools, which signs). The one difference that changed a conclusion, and the charter line it produced. The privacy or defense control you measured and its cost per member. The final charter version and the gate result (artifact: federation_gate_report.json, federated_model_card.md).
+## 3. The federation
+
+**Setup.** The five hospitals train one logistic-regression model on 14 features with FedAvg, under charter v1.1 (`governance/federation_policy.json`): 15 rounds, up to 5 local epochs, all five members every round. Each hospital trains only on its own file and only model updates move. Each member clips its update to norm 2.0, secure aggregation hides the individual updates, and DP noise of 0.3 is added to their sum. The gate passed: global accuracy 0.694 (floor 0.68), worst member Riverbend 0.6825 (floor 0.66), gap 0.0325 (limit 0.08) (`artifacts/federation_gate_report.json`).
+
+**Baselines per member** (accuracy on each member's 400-row slice of `neutral_eval.csv`; `python run_federation.py --baselines`, `docs/model_card.md`):
+
+| Member | Rows | Local only | FedAvg | FedAvg + fine-tune | Centralized |
+|---|---|---|---|---|---|
+| Lakeshore General | 2,600 | 0.723 | 0.715 | 0.725 | 0.708 |
+| St. Brigid | 1,400 | 0.738 | 0.685 | 0.725 | 0.720 |
+| Riverbend | 900 | 0.693 | 0.682 | 0.690 | 0.695 |
+| Pinecrest Rural | 90 | 0.662 | 0.693 | 0.690 | 0.735 |
+| Harbor Children's and Adults | 700 | 0.708 | 0.695 | 0.725 | 0.695 |
+
+Pinecrest Rural, with 90 rows, gains the most from federating (+0.031): it cannot train a good model alone. St. Brigid loses the most (-0.053). It readmits more patients than Lakeshore at the same age and comorbidity (+0.054 within matched strata, from `stratified_comparison`), so the shared model under-predicts there (mean predicted 0.348 vs actual 0.407).
+
+**The difference that changed a conclusion.** At Harbor, living alone lowers readmission risk (0.359 for patients who live alone vs 0.404 for those who don't), while at every other hospital it raises it. Harbor pairs patients who live alone with a visiting nurse. We found this with `feature_effect_by_member`: Harbor's own model learns a lives_alone weight of -0.195, while every other member learns a positive one (+0.074 to +0.442). Looking only at the baselines, Harbor should get its own model (0.708 vs 0.695). Two experiments changed that. Without Harbor, the shared model scores Harbor at 0.640 and Riverbend drops from 0.682 to 0.632, so Harbor's data helps everyone. And 3 epochs of local fine-tuning give Harbor 0.725, better than both options. Decision: no separate model. Charter v1.1 adds a personalization clause instead: a member may fine-tune locally and use that version when it gains 0.02 or more (St. Brigid +0.040, Harbor +0.030).
+
+**Floor test.** Raising the member floor from 0.66 to 0.70 made the gate return BLOCKED, because Riverbend scored 0.6825. We kept 0.66: Riverbend's own model reaches only 0.693, so a 0.70 floor is one no model in our experiments could meet.
+
+**Privacy cost.** Secure aggregation costs nothing. DP noise of 0.3 costs 1.85 points overall (0.7125 to 0.694), and the smallest hospitals pay most: Pinecrest -0.042, St. Brigid -0.038, Lakeshore 0.000. Noise of 1.0 fails the member floor (Riverbend 0.593), so the charter keeps 0.3 (`docs/privacy_analysis.md`).
 
 ## 4. The agent team (2 pages)
 Architecture: coordinator, four specialists, the tools table with kinds. One real cross-lens trace from your system (artifact: artifacts/demo/). The two planners compared: routes, tool counts, pass rates. What the language model did that the rule book did not, for better and for worse.
