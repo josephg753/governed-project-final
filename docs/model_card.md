@@ -53,8 +53,15 @@ Decision: no separate model. Charter v1.1 adds the personalization clause instea
 
 Secure aggregation is free. DP 0.3 costs 1.85 points overall, and the cost falls unevenly: Pinecrest (-0.042) and St. Brigid (-0.038) pay most, Lakeshore nothing. DP 1.0 fails the member floor (Riverbend 0.593), so the charter keeps 0.3.
 
+
+## Floor test: is 0.66 the right member floor?
+We raised `min_member_accuracy` in `governance/federation_policy.json` from 0.66 to 0.70 and re-ran `python run_federation.py`. The gate returned DECISION: BLOCKED, because Riverbend scored 0.6825, below 0.70 (`min_member_accuracy[Riverbend] 0.6825 0.7 FAIL`), even though global accuracy (0.694) still passed the 0.68 floor. We then restored 0.66. 
+
+Decision: the charter keeps the member floor at 0.66. A floor of 0.70 is one no model in our experiments canmeet for Riverbend: its own local model reaches only 0.693, and the centralized model 0.695. The 0.66 floor is the best a member gets alone at its weakest (Pinecrest local-only 0.662). For the members the shared model serves least well, the charter uses the personalization clause instead of a stricter floor (St.Brigid +0.040, Harbor +0.030).
+
 ## Limitations and fairness
 - Logistic regression on 14 standardized features, synthetic data, teaching only.
 - Evaluated per member, not per segment (ward, payer, age band) inside a member. The St. Brigid calibration gap (-0.059) means probabilities there read low; a threshold of 0.5 under-flags St. Brigid patients.
 - Pinecrest's slice of the evaluation set is 400 rows, drawn from a 90-row population, so its accuracy estimates are less stable than the others.
 - The model is used for scoring only at Lakeshore. Personalized versions for St. Brigid and Harbor are approved by the charter but would be run by those members, not by this agent.
+- Selection on the evaluation set: the personalization adoption rule and the charter floors were chosen using the same neutral evaluation slices the gate reports, so the fine-tuning gains (St. Brigid +0.040, Harbor +0.030) may be slightly optimistic. A separate validation slice held out from neutral_eval.csv would remove this bias.
