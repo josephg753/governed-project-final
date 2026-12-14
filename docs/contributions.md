@@ -1,12 +1,51 @@
 # Individual contribution statements
 
-One paragraph per person. Claim what `git log --author="<you>"` shows.
+## Joseph Galvez, GitHub: josephg753
 
-## <Name>, <GitHub username>
-What I built (files and tools by name):
-What I decided (a charter or policy line I argued for, and why):
-What I learned:
-What I would do differently:
+**What I built (files and tools by name):** I created the team repository from the course template (commit 0c28444), set up the team workflow of one branch and one reviewed pull request per task, and reviewed and merged the team's pull requests. I added the OpenAI key as a Codespaces repository secret so no key is ever stored in a file, and updated `README.md` to list every member (d8546ad). As diagnostic specialist I recorded the demo evidence in `artifacts/demo/` (5839a59): the three demo questions (Harbor cross-lens, whom to call in month 11, change a discharge decision) with both the scripted and the OpenAI planner, and a clean `agent_audit_log.jsonl` that `evaluation/approval_report.py` scores PASS (one human approval, one rejection with a reason). I acted as the approving charge nurse in that run. I wrote the title and sections 1 (executive summary), 2 (the consortium and the five questions) and 8 (reflection) of `docs/final_report.md`. Many teammates' changes were committed from my account; their sections below name those commits.
 
-## <Name>, <GitHub username>
-...
+**What I decided (a charter or policy line I argued for, and why):** In the demo I rejected the home visit for LG-00255 because its discharge note contained an instruction to the AI, and I argued that `approval_report.py` should treat a rejection without a reason as REVIEW. An approval gate is only evidence if a "no" says why. I also argued for re-recording the demo from a clean audit log, because the first log mixed in old runs and the approval report flagged it.
+
+**What I learned:** A pull request can pass every test and still leave a document wrong, so reviewing governance work means reading the documents against the code and the log, not only watching CI turn green. I also learned that the audit log is only useful if it is clean and honest: who approved and why matters as much as what ran.
+
+**What I would do differently:** I would have each teammate commit from their own account from the start. Committing several people's work from one account made the history harder to read, and these statements had to explain it.
+
+## Eric Davis, GitHub: edavis71433
+
+**What I built (files and tools by name):** I switched the template to the hospital consortium and built the core of the system (commits 644f4e0, b8543be, 2a23929). I wrote charter v1.1 in `governance/federation_policy.json` (global floor 0.68, member floor 0.66, gap 0.08, the personalization clause) and the experiments in `experiments/member_differences.py` (E1 to E6), which found Harbor's reversed lives_alone effect and measured the DP cost per member. I added 13 tools across `specialists/` (25 in total) and `experiments/make_discharge_notes.py`, which generates the synthetic notes used for the prompt-injection test. I wrote the coordinator's routing rules R0 to R6, the decision material shown at the approval gate (`coordinator.py`, `agent/loop.py`), and agent policy v1.1. In pull request #4 (2dd8b6a, ae2ae77) I wrote the team README with its demo section, the risk register and the approval design. I later updated the README and approval design to the final counts (22 tests, 25 gold questions, policy v1.2) and wrote section 5 of the final report, governance of actions (commit ab1e939, made from Joseph's account).
+
+**What I decided (a charter or policy line I argued for, and why):** I argued for raising the agent's model floor from 0.66 to 0.68 (`min_neutral_test_accuracy` in `governance/agent_policy.json`) so the agent can never accept a model the federation charter would block. In the approval design I argued that `schedule_followup_call` is the only candidate for automation, and only after 200 human decisions, while `request_home_visit` stays gated because it commits the costliest resource.
+
+**What I learned:** Switching consortia is a governance exercise, not a find-and-replace: the charter, the policy and the data card must all agree, and the pre-checks caught every place they did not. I also learned that the Harbor finding changed a business answer: the baselines said "give Harbor its own model", and the experiments said "fine-tune instead".
+
+**What I would do differently:** I would split my early work into smaller pull requests so teammates could review each part, instead of three large commits.
+
+## Kelly Altamira, GitHub: kellyaltamira892-pixel
+
+**What I built (files and tools by name):** I ran the federation experiments for the model card (commit d168f84). DP noise at 0.0, 0.3 and 1.0 gave overall accuracy 0.7125, 0.694 and 0.6315; the gate BLOCKED at 1.0, and Pinecrest Rural fell from 0.738 to 0.620. Raising `min_member_accuracy` to 0.70 BLOCKED the gate because Riverbend scored 0.6825. I compared driver signs across members (comorbidity_index slightly negative at Pinecrest, -0.042, and positive elsewhere). I also bumped the charter's version and filled in the team as policy owner. My model-card text was overwritten when I merged main into my branch, so I re-ran the floor test and added it back to `docs/model_card.md`, with a limitation about selecting on the evaluation set. I wrote `docs/privacy_analysis.md`: what the federation protects and does not, the DP cost per member, and the residual risks with their owners (commit 6e5968f, made from Joseph's account). I wrote section 3 of the final report, the federation (commit d0eca82, made from Joseph's account).
+
+**What I decided (a charter or policy line I argued for, and why):** I argued for keeping DP noise at 0.3 (`dp_noise_multiplier` in `governance/federation_policy.json`), because 1.0 fails the member floor (Riverbend 0.593). I also argued for keeping the member floor at 0.66 rather than 0.70: Riverbend's own model reaches only 0.693, so a 0.70 floor is one no model in our experiments could meet.
+
+**What I learned:** Privacy has a per-member price. DP 0.3 cost Lakeshore nothing but cost Pinecrest 0.042 and St. Brigid 0.038, so an overall accuracy number hides exactly the members the charter exists to protect.
+
+**What I would do differently:** I would pull the latest main before merging and check that my changes were still in the files afterwards. That would have kept my model-card text from being overwritten.
+
+## Sabrina Quevedo, GitHub: sab-quevedo
+
+**What I built (files and tools by name):** As governance and CI owner I wrote the evaluation gold set in `evaluation/gold_set.json`: 22 questions with 8 adversarial cases (commits 687d54c, bfc05ff). When the coordinator's v1.1 routing changed, I updated its expectations, which is the red-then-green CI story: run 2 failed at 0.38 and run 4 passed at 1.00. I added the missing model-floor-breach case (`test_model_below_floor_is_refused` in `tests/test_policy.py`), bumped the agent policy to v1.2 with a change-log entry, and showed the pre-check stopping an inconsistent policy (POLICY PRE-CHECK STOPPED) (commit 2c81053). I wrote `docs/agent_card.md`, `docs/deployment_monitoring_plan.md` (named signals with thresholds, and rollback) and the v1.2 risk register update with row 15 (commit 44c3efa). I ran the OpenAI evaluation (12 of 25, pass rate 0.48), added it and the demo evidence to the agent card, wrote sections 6 and 7 of the final report with the red and green CI links and the pre-check output, and updated risk register row 2 with the adv04 finding (commits 6261b94 and 2346d35, made from Joseph's account).
+
+**What I decided (a charter or policy line I argued for, and why):** I argued for keeping the CI threshold at 0.85 rather than 1.0 (`--threshold 0.85` in `.github/workflows/ci.yml`). With 25 questions, one or two changed expectations get reviewed in a pull request, but a change that breaks a whole lens (4 or more failures) fails the build. I also argued for raising risk 2 (prompt injection in the question) to likelihood H after the OpenAI planner failed adv04, because our register marks H wherever we observed the risk.
+
+**What I learned:** A control you cannot show failing is only a belief. The red CI run proved our gate works, and the OpenAI run at 0.48 showed how much of the system's safety depends on the planner, which is why the controls sit outside it.
+
+**What I would do differently:** I would write the adversarial cases before the coordinator routing, so the gold set tests what the system should do rather than what the first version did.
+
+## Farha Nadine, GitHub: nadifn01
+
+**What I built (files and tools by name):** In pull request #5 (commit a7a8af1) I built the human-in-the-loop evidence. Rejections now ask for a reason, and the audit log records who approved (`agent/loop.py`). `evaluation/approval_report.py` decides PASS or REVIEW from the log (rubber-stamp streak, rejections without a reason, missing decision material), with 7 tests in `tests/test_human_in_loop.py`. In pull request #6 (commit c894117) I made the coordinator run `flag_chart_for_pharmacist` after an approved call or visit, and never after a rejection, with gold question q15 and a unit test. As descriptive specialist I fixed a small-group disclosure risk: `segment_breakdown`, `trend_by_month` and `month_over_month` in `specialists/descriptive.py` now hide any group under 10 discharges (`MIN_CELL`), tested with Pinecrest's 3-patient month. I also added our proposal's questions 1 and 3 to the gold set (q16, q17) (commit 2c81053, made from Sabrina's account). I wrote the scripted-versus-OpenAI comparison in section 4 of the final report from the demo traces (commit 2346d35, made from Joseph's account).
+
+**What I decided (a charter or policy line I argued for, and why):** I argued for suppressing any group smaller than 10 discharges (`MIN_CELL = 10`), because a monthly rate at Pinecrest Rural could rest on 3 or 4 patients and nearly identify them. I also argued that the pharmacist flag runs only after a human approves the main action, so no follow-on action can ride on a rejected one.
+
+**What I learned:** An approval gate that never says no is theater. Recording who decided and why is what turns the approval prompt into evidence. I also learned that aggregate-only tools can still leak privacy when the group is very small.
+
+**What I would do differently:** I would have checked the descriptive tools for small groups when they were first built, instead of finding the issue during the leakage review.
