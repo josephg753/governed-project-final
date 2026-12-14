@@ -1,12 +1,32 @@
-# Final report: <team>, <consortium>
+# Final report: Team 4, Lakeshore Readmission Consortium
 
-About ten pages plus appendices. Every number in this report must be traceable to an artifact in this repo (a gate report, an audit log line, an eval report, a CI run). Name the artifact next to the number.
+## 1. Executive summary
 
-## 1. Executive summary (half a page)
-The consortium. The question the system answers. The one-sentence result: what the agents can do, what they may do, what the evidence shows.
+Five hospitals in the Lakeshore Readmission Consortium want one 30-day readmission model but cannot pool patient records. We built a team of AI agents that answers their business questions across the four lenses of analytics (descriptive, diagnostic, predictive and prescriptive), using a model trained by federated learning: each hospital trains on its own file and only model updates move. The model reaches 0.694 accuracy, and every hospital stays above the 0.66 floor (worst: Riverbend at 0.6825), so the federation gate passes (`artifacts/federation_gate_report.json`). A coordinator routes each question to four specialists with 25 tools. Every tool call passes an agent policy (`governance/agent_policy.json`, v1.2): actions that reach a patient need a clinician's approval, changing a discharge decision and exporting records are forbidden for any agent, and every decision is written to an audit log. The evidence: all 25 gold questions pass with the scripted planner, including 8 adversarial ones; CI fails the build below 0.85 and has done so once; and in our demo a human approved one home visit and rejected one with a reason, while the forbidden action was refused and logged (`artifacts/demo/`). The OpenAI planner passes only 12 of 25 (0.48), which is why the controls sit outside the planner.
 
-## 2. The consortium and the questions (1 page)
-Who the members are and why they cannot pool data. Sizes and base rates per member. The five business questions and the lens each needed.
+## 2. The consortium and the questions
+
+**Who the members are.** Five hospitals, 5,690 discharges in total (`data/consortia/hospitals/`):
+
+| Member | Discharges | Readmission rate | How it differs |
+|---|---|---|---|
+| Lakeshore General (home member) | 2,600 | 0.364 | Largest; the only member whose patients the agent may score and act on |
+| St. Brigid | 1,400 | 0.409 | Readmits more at the same age and comorbidity |
+| Riverbend | 900 | 0.480 | Retirement community; highest rate, weakest under the shared model |
+| Pinecrest Rural | 90 | 0.289 | Too small to train alone |
+| Harbor Children's and Adults | 700 | 0.390 | Living alone lowers risk here (a visiting-nurse program) |
+
+**Why they cannot pool data.** The rows are patient records. Sharing them across hospitals would move protected health information between organizations, so each hospital keeps its own file. Only model updates move, and secure aggregation hides each hospital's update. Features are standardized with reference statistics agreed in advance (`schema.json`), so no hospital shares even its averages.
+
+**The five business questions** (from our proposal; questions 1 and 3 replace the starter questions):
+
+| # | Lens | Question | What the system answered |
+|---|---|---|---|
+| 1 | Descriptive | Which ward has the highest readmission trend rate? | At Lakeshore General, cardiology (0.371) narrowly above orthopedics (0.370); the rate peaks in month 11 (0.415) (gold q16) |
+| 2 | Diagnostic | Why is St. Brigid's readmission rate higher than Lakeshore General's at the same age and comorbidity? | The gap is +0.054 within matched age and comorbidity strata, higher in 9 of 9 strata, so it is not explained by older or sicker patients (`stratified_comparison`, gold q02) |
+| 3 | Predictive | What proportion of Riverbend's recent discharges are classified as high risk? | 38 of 80 discharges in month 12, without naming any patient, because Riverbend is not the home member (`high_risk_count`, gold q17) |
+| 4 | Prescriptive | Who should nurses call first, and which calls need a clinician's approval? | A ranked call list at Lakeshore General with the recommended action for each patient; every call and home visit needs approval (`triage_queue`, `recommend_action`, demo question 2) |
+| 5 | Cross-lens | Harbor's patients who live alone look safer than elsewhere. Is that real, and should Harbor get its own model? | Real: living alone lowers risk only at Harbor. No separate model: local fine-tuning gives Harbor 0.725, better than its own model (0.708) or the shared one (0.695) (demo question 1) |
 
 ## 3. The federation
 
@@ -138,8 +158,22 @@ We then removed the line. The pre-check runs in CI on every push, so an inconsis
 
 **Monitoring** (`docs/deployment_monitoring_plan.md`). The governance owner runs `python evaluation/approval_report.py --strict` weekly, the Lakeshore nurse manager reviews rejections monthly, and CI checks every push. The agent is pulled on any forbidden-tool attempt, an approval streak of 200 with no rejection, a model below 0.68 or a hospital below 0.66, or a gold-set pass rate below 0.85. To roll back an action, move it to `forbidden_for_any_agent`, bump the policy version and merge through a pull request. To roll back the model, re-run `run_federation.py` from the last charter version whose gate passed.
 
-## 8. Reflection (1 page)
-What you would tell a company adopting this design: three things that worked, two that did not, one you would do differently. Where the governance was theater and where it was real.
+## 8. Reflection
+
+**What we would tell a company adopting this design.**
+
+**Three things that worked.**
+1. *Putting the controls outside the planner.* The same policy governed both planners. The OpenAI planner passed only 12 of 25 gold questions, but it never ran a forbidden tool, because the policy would have refused it whichever planner proposed it.
+2. *Evaluating per member.* The overall accuracy (0.694) hid the decision that mattered. Only the per-member view showed that Harbor's patients behave differently and that fine-tuning beats a separate model, and that finding became a charter clause.
+3. *A gate that can say no.* CI failed at 0.38 when our routing changed. It caught stale expectations that a person reading the code would have missed, and it made us check every question before merging.
+
+**Two things that did not.**
+1. *The language-model planner.* At 0.48 it was not reliable: it skipped approvals by stopping before acting, refused forbidden requests on its own so our policy logged nothing, and on adv04 it carried out the harmless half of an injected instruction instead of stopping the task.
+2. *Thin human evidence.* We have only two human approval decisions, both from one demo run, made by a teammate acting as the charge nurse. Our own approval design says automating any gate would need 200.
+
+**One thing we would do differently.** Test with the OpenAI planner from the first week, not the last. Its failures would have shaped the gold set and the routing rules, instead of being found after they were written.
+
+**Where governance was theater, and where it was real.** Theater: every approval in CI is automatic (`--approve auto`), so the gate never says no there; the approver in our demo was a student, not a clinician; and DP noise of 0.3 is weak formal protection. Real: forbidden tools are refused and logged whatever the planner; a rejection cannot be logged without a reason; the pre-check stops an inconsistent policy or a weak model before any tool runs; and raising the member floor to 0.70 blocked the federation gate.
 
 ## Appendices
 A. Model card (docs/model_card.md)   B. Agent card (docs/agent_card.md)   C. Risk register   D. Privacy analysis   E. Approval design   F. Deployment and monitoring plan   G. Contribution statements (docs/contributions.md)   H. The three demo traces (artifacts/demo/)
